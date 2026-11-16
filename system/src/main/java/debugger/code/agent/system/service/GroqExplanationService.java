@@ -100,7 +100,7 @@ public class GroqExplanationService implements AiExplanationService {
         this.properties = properties;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(5_000);
-        requestFactory.setReadTimeout(15_000);
+        requestFactory.setReadTimeout(3_000);
         this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
