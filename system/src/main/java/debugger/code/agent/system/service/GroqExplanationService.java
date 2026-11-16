@@ -7,6 +7,7 @@ import debugger.code.agent.system.model.TestCaseResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -97,7 +98,10 @@ public class GroqExplanationService implements AiExplanationService {
 
     public GroqExplanationService(AiProperties properties) {
         this.properties = properties;
-        this.restClient = RestClient.create();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(5_000);
+        requestFactory.setReadTimeout(15_000);
+        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
     @Override
@@ -167,8 +171,8 @@ public class GroqExplanationService implements AiExplanationService {
 
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             return new AiExplanation(
-                    "Groq is not configured because GROQ_API_KEY is missing.",
-                    "Set GROQ_API_KEY in the backend terminal and restart the backend.");
+                    "AI feedback is unavailable right now. Your program was still executed; see the output and test results above.",
+                    "Use the program output and test-case results to continue debugging.");
         }
 
         Map<String, Object> request = Map.of(
