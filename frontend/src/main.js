@@ -5,6 +5,54 @@ import * as monaco from "monaco-editor";
 // Set VITE_API_BASE_URL in Vercel to the deployed backend URL.
 // An empty value keeps local Vite proxy requests working in development.
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const MENTOR_SESSION_STORAGE_KEY = "debugger.mentor.sessionId";
+let volatileMentorSessionId = null;
+
+function getMentorSessionId() {
+  if (volatileMentorSessionId) return volatileMentorSessionId;
+  try {
+    let sessionId = localStorage.getItem(MENTOR_SESSION_STORAGE_KEY);
+    if (!sessionId) {
+      sessionId = globalThis.crypto?.randomUUID?.()
+        ?? `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(MENTOR_SESSION_STORAGE_KEY, sessionId);
+    }
+    volatileMentorSessionId = sessionId;
+    return sessionId;
+  } catch {
+    volatileMentorSessionId = `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return volatileMentorSessionId;
+  }
+}
+
+function appendMentorMessage(role, content) {
+  if (!aiAnalysis) return;
+  const message = document.createElement("div");
+  message.className = role === "user" ? "ai-student-reply" : "ai-result";
+  const label = document.createElement("strong");
+  label.textContent = role === "user" ? "You" : "Big Brother";
+  const text = document.createElement("p");
+  text.textContent = content;
+  message.append(label, text);
+  aiAnalysis.appendChild(message);
+  aiAnalysis.scrollTop = aiAnalysis.scrollHeight;
+}
+
+async function loadMentorHistory(problemId) {
+  if (!aiAnalysis || !problemId) return;
+  try {
+    const sessionId = encodeURIComponent(getMentorSessionId());
+    const encodedProblemId = encodeURIComponent(String(problemId));
+    const response = await fetch(`${API_BASE_URL}/api/mentor/history/${sessionId}/${encodedProblemId}`);
+    if (!response.ok) return;
+    const messages = await response.json();
+    if (!messages.length) return;
+    aiAnalysis.textContent = "";
+    messages.forEach(message => appendMentorMessage(message.role, message.content));
+  } catch (error) {
+    console.warn("Could not load saved mentor conversation:", error);
+  }
+}
 
 const dailyMotivations = [
   {
@@ -111,7 +159,6 @@ let selectedProblem = null;
 let currentAnalysisPayload = null;
 let previousAiResponse = "";
 let previousHintLevel = 0;
-let studentReasoningHistory = [];
 
 async function refreshAnalysisStats() {
   if (!programsAnalyzedCount || !errorsDetectedCount) return;
@@ -219,7 +266,6 @@ function resetAIAnalysis() {
   currentAnalysisPayload = null;
   previousAiResponse = "";
   previousHintLevel = 0;
-  studentReasoningHistory = [];
   if (aiResponseInput) aiResponseInput.value = "";
   if (aiResponseInput) aiResponseInput.disabled = true;
   if (aiResponseSubmit) aiResponseSubmit.disabled = true;
@@ -478,15 +524,17 @@ aiResponseForm?.addEventListener("submit", async event => {
       code: editor.getValue(),
       input: programInput.value
     };
-    const response = await fetch(`${API_BASE_URL}/api/analyze`, {
+    const problemId = String(latestAnalysisPayload.problemId ?? "freeform");
+    const response = await fetch(`${API_BASE_URL}/api/mentor/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...latestAnalysisPayload,
-        studentReasoning,
-        studentReasoningHistory,
-        previousAiResponse,
-        previousHintLevel
+        sessionId: getMentorSessionId(),
+        problemId,
+        problemText: latestAnalysisPayload.problemStatement ?? "",
+        currentCode: latestAnalysisPayload.code,
+        errorOutput: resultBox?.textContent ?? "",
+        userMessage: studentReasoning
       })
     });
 
@@ -495,17 +543,12 @@ aiResponseForm?.addEventListener("submit", async event => {
       ? await response.json()
       : { error: await response.text() };
     if (!response.ok) {
-      throw new Error(data.error || `AI response failed (HTTP ${response.status})`);
+      throw new Error(data.error || `Mentor response failed (HTTP ${response.status})`);
     }
 
     currentAnalysisPayload = latestAnalysisPayload;
-    studentReasoningHistory = [...studentReasoningHistory, studentReasoning].slice(-8);
-    resultBox.textContent = data.compilerOutput
-      || data.output
-      || "Program finished without producing output.";
-    displayTestCases(data.testCases);
-    displayAIAnalysis(data, studentReasoning);
-    await refreshAnalysisStats();
+    appendMentorMessage("user", studentReasoning);
+    appendMentorMessage("assistant", data.reply);
     aiResponseInput.value = "";
   } catch (error) {
     const errorMessage = document.createElement("p");
@@ -514,10 +557,10 @@ aiResponseForm?.addEventListener("submit", async event => {
     aiAnalysis.appendChild(errorMessage);
   } finally {
     aiResponseSubmit.textContent = "Send";
-    const canContinue = /Focused question/i.test(previousAiResponse);
     const problemFocusLocked = Boolean(selectedProblem && !document.fullscreenElement);
-    aiResponseInput.disabled = !canContinue || problemFocusLocked;
-    aiResponseSubmit.disabled = !canContinue || problemFocusLocked;
+    const canContinue = Boolean(currentAnalysisPayload) && !problemFocusLocked;
+    aiResponseInput.disabled = !canContinue;
+    aiResponseSubmit.disabled = !canContinue;
     if (canContinue) aiResponseInput.focus();
   }
 });
@@ -1218,6 +1261,7 @@ function openProblem(problem) {
   displayTestCases([]);
   resultBox.textContent = "Your result will appear here.";
   resetAIAnalysis();
+  loadMentorHistory(problem.id);
 
   if (typeof window.showPage === "function") window.showPage("codeLab");
   enterFocusMode().then(entered => {
@@ -1245,6 +1289,7 @@ function openPracticeMode() {
   displayTestCases([]);
   resultBox.textContent = "Your result will appear here.";
   resetAIAnalysis();
+  loadMentorHistory("freeform");
   if (typeof window.showPage === "function") window.showPage("codeLab");
 }
 

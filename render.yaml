@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: debugging-sandbox-runner
+    runtime: docker
+    plan: free
+    dockerfilePath: ./sandbox-runner/Dockerfile
+    dockerContext: ./sandbox-runner
+    healthCheckPath: /health
+    envVars:
+      - key: SANDBOX_SECRET
+        generateValue: true
