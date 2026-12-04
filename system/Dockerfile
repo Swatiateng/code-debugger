@@ -1,4 +1,4 @@
-FROM maven:3-eclipse-temurin-25-noble AS build
+FROM maven:3.9.9-eclipse-temurin-17 AS build
 
 WORKDIR /app
 
@@ -7,12 +7,12 @@ COPY src ./src
 
 RUN mvn clean package -DskipTests
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:17-jre-alpine
 
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
 
-EXPOSE 8080
+EXPOSE 7860
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Xmx384m", "-Xms128m", "-Dserver.port=7860", "-jar", "app.jar"]

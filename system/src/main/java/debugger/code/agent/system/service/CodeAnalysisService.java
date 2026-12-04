@@ -42,7 +42,7 @@ public class CodeAnalysisService {
         // Run user-provided input for the output panel; otherwise use the first saved problem case.
         String firstInput = request.input() != null && !request.input().isEmpty()
                 ? request.input()
-                : cases.isEmpty() ? request.input() : cases.getFirst().input();
+                : cases.isEmpty() ? request.input() : cases.get(0).input();
         ExecutionResult result = analyzer.analyze(request.code(), firstInput);
         String output = result.standardError().isBlank() ? result.standardOutput() : result.standardError();
         if (result.timedOut()) {
@@ -62,7 +62,7 @@ public class CodeAnalysisService {
                         && normalize(actual).equals(normalize(testCase.expectedOutput()));
                 String message = passed ? "Passed"
                         : run.diagnostics().isEmpty() ? "Output did not match expected output"
-                        : run.diagnostics().getFirst().message();
+                        : run.diagnostics().get(0).message();
                 results.add(new TestCaseResult(i + 1, passed, testCase.input(),
                         testCase.expectedOutput(), actual, message));
                 if (!passed) wrongAnswer = true;

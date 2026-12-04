@@ -225,7 +225,7 @@ public class GroqExplanationService implements AiExplanationService {
 
     private String extractText(Map<?, ?> response) {
         if (response != null && response.get("choices") instanceof List<?> choices
-                && !choices.isEmpty() && choices.getFirst() instanceof Map<?, ?> choice
+                && !choices.isEmpty() && choices.get(0) instanceof Map<?, ?> choice
                 && choice.get("message") instanceof Map<?, ?> message
                 && message.get("content") instanceof String content && !content.isBlank()) {
             return content.strip();
