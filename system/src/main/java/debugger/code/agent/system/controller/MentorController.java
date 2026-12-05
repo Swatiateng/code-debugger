@@ -51,7 +51,7 @@ public class MentorController {
         messageRepository.count();
         Map<String, String> status = new HashMap<>();
         status.put("status", "UP");
-        status.put("database", "Aiven MySQL");
+        status.put("database", "PostgreSQL");
         return ResponseEntity.ok(status);
     }
 }

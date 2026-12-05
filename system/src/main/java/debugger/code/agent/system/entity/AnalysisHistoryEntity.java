@@ -19,7 +19,7 @@ public class AnalysisHistoryEntity {
     @Column(nullable = false, length = 20)
     private Language language;
 
-    @Column(name = "source_code", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "source_code", nullable = false, columnDefinition = "TEXT")
     private String sourceCode;
 
     @Column(name = "standard_input", columnDefinition = "TEXT")
@@ -28,13 +28,13 @@ public class AnalysisHistoryEntity {
     @Column(nullable = false, length = 30)
     private String status;
 
-    @Column(name = "diagnostics_json", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "diagnostics_json", nullable = false, columnDefinition = "TEXT")
     private String diagnosticsJson;
 
-    @Column(name = "compiler_output", columnDefinition = "LONGTEXT")
+    @Column(name = "compiler_output", columnDefinition = "TEXT")
     private String compilerOutput;
 
-    @Column(name = "ai_explanation", columnDefinition = "LONGTEXT")
+    @Column(name = "ai_explanation", columnDefinition = "TEXT")
     private String aiExplanation;
 
     @Column(columnDefinition = "TEXT")

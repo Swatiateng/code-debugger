@@ -2,16 +2,16 @@
 
 A code debugging app for students, with compiler diagnostics and a conversational coding mentor.
 
-## Aiven MySQL configuration
+## Supabase PostgreSQL configuration
 
-Create an Aiven MySQL service and copy its host, port, database name, username, password, and SSL details from the Aiven console. Use a JDBC URL like `jdbc:mysql://HOST:PORT/DATABASE?sslMode=REQUIRED`. Keep credentials in environment variables or your host's secret settings; do not commit them.
+Create a Supabase project, then open **Project Settings → Database → Connect** to get the connection information. Use the direct connection if the Render service can reach it; otherwise use Supabase's session pooler connection. The JDBC URL format is `jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require`. Keep credentials in environment variables or your host's secret settings; do not commit them.
 
-For local development, set these values in the PowerShell session used to start Spring Boot. Replace the URL, username, and password with the Aiven values. Set `GEMINI_API_KEY` if you want the backup provider enabled:
+For local development, set these values in the PowerShell session used to start Spring Boot. Replace the placeholders with Supabase values. Set `GEMINI_API_KEY` if you want the backup provider enabled:
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = "jdbc:mysql://HOST:PORT/DATABASE?sslMode=REQUIRED"
-$env:SPRING_DATASOURCE_USERNAME = "avnadmin"
-$secureDbPassword = Read-Host "Aiven MySQL password" -AsSecureString
+$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require"
+$env:SPRING_DATASOURCE_USERNAME = "postgres"
+$secureDbPassword = Read-Host "Supabase database password" -AsSecureString
 $env:SPRING_DATASOURCE_PASSWORD = [System.Net.NetworkCredential]::new("", $secureDbPassword).Password
 
 $secureGroqKey = Read-Host "Groq API key" -AsSecureString
@@ -25,12 +25,12 @@ cd system
 
 ### Run from IntelliJ IDEA
 
-Open the `system` Maven project, then use **Run → Edit Configurations** and select the `SystemApplication` run configuration. Open the **Environment variables** editor and add these as separate name/value entries, replacing the placeholders with values from Aiven and your API dashboards:
+Open the `system` Maven project, then use **Run → Edit Configurations** and select the `SystemApplication` run configuration. Open the **Environment variables** editor and add these as separate name/value entries, replacing the placeholders with values from Supabase and your API dashboards:
 
 ```text
-SPRING_DATASOURCE_URL = jdbc:mysql://HOST:PORT/DATABASE?sslMode=REQUIRED
-SPRING_DATASOURCE_USERNAME = avnadmin
-SPRING_DATASOURCE_PASSWORD = your Aiven password
+SPRING_DATASOURCE_URL = jdbc:postgresql://HOST:PORT/DATABASE?sslmode=require
+SPRING_DATASOURCE_USERNAME = your Supabase database username
+SPRING_DATASOURCE_PASSWORD = your Supabase database password
 GROQ_API_KEY = your Groq key
 GEMINI_API_KEY = your Gemini key
 ```
@@ -41,7 +41,7 @@ The app uses `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_
 
 ## Database migrations
 
-Flyway applies versioned SQL migration files from `system/src/main/resources/db/migration` when the app starts, and records each applied version in `flyway_schema_history`. The new mentor history table is created by `V10__create_mentor_messages.sql`. Existing migrations are retained. Hibernate validates the schema, so Flyway remains the source of schema changes and Hibernate reports mismatches instead of silently changing tables.
+Flyway applies PostgreSQL-specific migrations from `system/src/main/resources/db/migration/postgresql` when the app starts and records applied versions in `flyway_schema_history`. This migration set creates the application schema and starter problem data in a **new, empty PostgreSQL database**. It does not convert or copy data from MySQL; export and migrate any data you need separately before switching production traffic. The original MySQL migrations remain in `system/src/main/resources/db/migration` for reference. Hibernate validates the schema and does not alter it.
 
 ## Build the production container
 
@@ -55,7 +55,7 @@ The container listens on port `7860`. Configure the database and LLM environment
 
 ## Mentor API
 
-The code editor sends the latest problem text, code, output, and chat message to `POST /api/mentor/chat`. The browser stores a session ID locally and can restore saved messages from `GET /api/mentor/history/{sessionId}/{problemId}`. The mentor tries Groq first, then Gemini on provider errors, and saves the reply (including a graceful offline reply) in MySQL.
+The code editor sends the latest problem text, code, output, and chat message to `POST /api/mentor/chat`. The browser stores a session ID locally and can restore saved messages from `GET /api/mentor/history/{sessionId}/{problemId}`. The mentor tries Groq first, then Gemini on provider errors, and saves the reply (including a graceful offline reply) in PostgreSQL.
 
 ## Deploy the code runner on Render
 
