@@ -1,0 +1,3 @@
+# Supabase CLI project configuration.
+# Run Supabase CLI commands from the repository root, where this directory lives.
+project_id = "debugging-system"
