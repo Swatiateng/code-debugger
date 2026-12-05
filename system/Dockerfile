@@ -15,4 +15,4 @@ COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 7860
 
-ENTRYPOINT ["java", "-Xmx384m", "-Xms128m", "-Dserver.port=7860", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Xmx384m", "-Xms128m", "-jar", "app.jar"]
